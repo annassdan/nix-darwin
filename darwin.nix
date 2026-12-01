@@ -19,6 +19,7 @@
   environment.systemPackages = with pkgs; [
     git
     vim
+    ghostscript
   ];
 
   # GUI apps, through Homebrew casks (managed by nix-darwin).
@@ -40,13 +41,13 @@
     # Extra Homebrew repositories (same as `brew tap ...`). Like the lists
     # below, a tap removed from here is untapped on the next rebuild.
     taps = [
-      "blankline-org/dropstone-cli"   # github.com/blankline-org/homebrew-dropstone-cli
+      # "blankline-org/dropstone-cli"   # github.com/blankline-org/homebrew-dropstone-cli
     ];
 
     # CLI tools that aren't in nixpkgs
     brews = [
       "agent-browser"           # Vercel's browser automation CLI for AI agents
-      "blankline-org/dropstone-cli/dropstone"   # Dropstone, runtime intelligence for writing, research and code
+      # "blankline-org/dropstone-cli/dropstone"   # Dropstone, runtime intelligence for writing, research and code
     ];
     # masApps = { };            # Mac App Store apps, e.g. { Xcode = 497799835; }
 
@@ -56,6 +57,23 @@
       cleanup = "zap";     # remove casks that are no longer listed above
     };
   };
+
+  # Tailscale: the `tailscale` CLI plus the open-source tailscaled daemon,
+  # run as a system launchd service. No GUI app; log in once with
+  # `sudo tailscale up`. Don't also install the Tailscale.app cask — two
+  # daemons would fight over the network.
+  services.tailscale.enable = true;
+
+  # Rosetta 2, so Intel-only (x86_64) apps and casks run on Apple Silicon.
+  # Installed once; skipped when already present. Lives here, not in home.nix,
+  # because softwareupdate needs root and home-manager runs as your user.
+  system.activationScripts.extraActivation.text = ''
+    if [ ! -e /Library/Apple/usr/share/rosetta/rosetta ]; then
+      echo "installing Rosetta 2..."
+      /usr/sbin/softwareupdate --install-rosetta --agree-to-license \
+        || echo "Rosetta install failed, continuing"
+    fi
+  '';
 
   # Use Touch ID for sudo
   security.pam.services.sudo_local.touchIdAuth = true;
