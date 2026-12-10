@@ -23,6 +23,12 @@ let
       mkdirs = [ "bytebase-build" ];
     }
   ];
+
+  # Python CLIs installed with `uv tool install` (not in nixpkgs).
+  # Binaries land in ~/.local/bin (on PATH below).
+  uvTools = [
+    "google-colab-cli" # `colab` command for Google Colab
+  ];
 in
 {
   imports = [
@@ -149,4 +155,19 @@ in
         "${homeDir}/.vite-plus/bin/vp" env off pnpm || echo "vp env off pnpm failed, continuing"
     fi
   '';
+
+  # Install the uvTools listed above, once. Already-installed tools are skipped;
+  # update them with `uv tool upgrade --all`, not by rebuilding.
+  # --python: use the Nix Python 3.12 instead of letting uv download one.
+  home.activation.installUvTools = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+    lib.concatMapStrings (t: ''
+      if ${pkgs.uv}/bin/uv tool list 2>/dev/null | grep -q "^${t} "; then
+        echo "skipping ${t} (already installed)"
+      else
+        echo "installing ${t} with uv"
+        ${pkgs.uv}/bin/uv tool install --python "${python}/bin/python3.12" "${t}" \
+          || echo "uv tool install ${t} failed, continuing"
+      fi
+    '') uvTools
+  );
 }
