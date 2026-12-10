@@ -146,7 +146,9 @@ let
     exec ${pkgs.redis}/bin/redis-server \
       --port 6379 \
       --bind 127.0.0.1 ::1 \
-      --dir "${dataRoot}/redis"
+      --dir "${dataRoot}/redis" \
+      --appendonly yes \
+      --appendfsync everysec
   '';
 in
 {
@@ -160,6 +162,8 @@ in
         ProgramArguments = [ "${redisStart}" ];
         RunAtLoad = true;
         KeepAlive = true;
+        # Don't let macOS throttle redis like a background job (CPU/IO priority).
+        ProcessType = "Interactive";
         StandardOutPath = "${homeDir}/Library/Logs/redis.log";
         StandardErrorPath = "${homeDir}/Library/Logs/redis.log";
       };
